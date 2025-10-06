@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sitio de Descargas — Single File (Admin ?admin=sensi)</title>
+  <style>
+    :root{
+      --bg:#001133;
+      --muted:#9aa4b2;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{width:100%;height:100%;overflow-x:hidden;max-width:100vw;font-family:Inter,system-ui,Arial;background:var(--bg);color:#e6eef6;-webkit-font-smoothing:antialiased}
+    /* overlay + rainbow lamp */
+    .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:black;overflow:hidden;z-index:50}
+    .overlay::before{content:"";position:absolute;inset:-50%;background:conic-gradient(from 0deg,#ff0000,#ff6a00,#ffff00,#00ff6a,#00c2ff,#7a00ff,#ff007a,#ff0000);animation:rainbowLamp 15s linear infinite;filter:blur(180px) brightness(1.2);z-index:0}
+    @keyframes rainbowLamp{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+    .welcome-card{position:relative;z-index:1;width:min(920px,96%);background:rgba(0,0,0,0.65);border-radius:18px;padding:40px 36px;box-shadow:0 10px 30px rgba(0,0,0,0.9);text-align:center;backdrop-filter:blur(10px)}
+    .welcome-title{font-size:24px;font-weight:700;margin-bottom:18px;background:linear-gradient(90deg,#ff6a00,#ff007a,#7a00ff,#00c2ff,#00ff6a);background-size:400% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:rainbowMove 4s linear infinite}
+    @keyframes rainbowMove{0%{background-position:0% 50%}100%{background-position:100% 50%}}
+    .rainbow-btn{display:inline-block;padding:12px 20px;border-radius:999px;font-weight:600;cursor:pointer;border:0;background-image:linear-gradient(90deg,#ff6a00,#ff007a,#7a00ff,#00c2ff,#00ff6a);color:#03060a}
+    /* layout */
+    main{width:100%;max-width:1100px;margin:80px auto;padding:0 24px;display:flex;flex-direction:column;align-items:center}
+    header{display:flex;justify-content:center;align-items:center;margin-bottom:30px}
+    .logo{font-weight:700;font-size:28px;background:linear-gradient(90deg,#ff6a00,#ff007a,#7a00ff,#00c2ff,#00ff6a);background-size:400% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:rainbowMove 4s linear infinite}
+    .card{background:rgba(255,255,255,0.06);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(0,0,0,0.6);width:100%;max-width:800px}
+    .download-list{display:flex;flex-direction:column;gap:12px}
+    .item{display:flex;gap:12px;align-items:center;padding:12px;border-radius:10px;transition:transform .18s,box-shadow .18s;background:rgba(255,255,255,0.03)}
+    .item:hover{transform:translateY(-6px);box-shadow:0 18px 36px rgba(0,0,0,0.6);background:rgba(255,255,255,0.08)}
+    .icon{width:56px;height:56px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+    .meta{flex:1;text-align:left}
+    .meta h4{margin:0 0 6px;font-size:16px}
+    .meta p{margin:0;color:var(--muted);font-size:13px}
+    .dl-actions{display:flex;align-items:center;gap:10px}
+
+    /* download button (rainbow) */
+    .download-btn{background-image:linear-gradient(90deg,#ff6a00,#ff007a,#7a00ff,#00c2ff,#00ff6a);background-size:200% 100%;border:0;padding:10px 16px;border-radius:8px;color:#03060a;font-weight:600;cursor:pointer}
+
+    /* admin */
+    .admin-panel{position:fixed;right:18px;top:80px;z-index:120;width:360px;max-width:calc(100% - 36px);background:rgba(0,0,0,0.75);border-radius:12px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,0.6);display:none}
+    .admin-panel h3{margin:0 0 10px;font-size:16px}
+    .admin-field{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+    .admin-field input,.admin-field textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);color:#fff}
+    .admin-actions{display:flex;gap:8px;justify-content:flex-end}
+    .btn-secondary{background:transparent;border:1px solid rgba(255,255,255,0.08);padding:8px 12px;border-radius:8px;color:#fff;cursor:pointer}
+    .btn-primary{background:#07c;padding:8px 12px;border-radius:8px;border:0;color:#fff;cursor:pointer}
+    .admin-note{color:#9aa4b2;font-size:12px;margin-top:8px}
+
+    /* small helpers */
+    .hidden{display:none!important}
+    @media (max-width:580px){.admin-panel{right:12px;left:12px;top:60px;width:auto}}
+  </style>
+</head>
+<body>
+
+  <!-- Bienvenida -->
+  <div class="overlay" id="overlay">
+    <div class="welcome-card">
+      <div class="welcome-title">Bienvenido al sitio de descargas</div>
+      <button id="enterBtn" class="rainbow-btn">Acceder</button>
+    </div>
+  </div>
+
+  <!-- Admin panel (se muestra solo si ?admin=sensi) -->
+  <div id="adminPanel" class="admin-panel" aria-hidden="true">
+    <h3>Panel Admin</h3>
+    <div class="admin-field">
+      <label style="color:#9aa4b2;font-size:13px">Título</label>
+      <input id="adminTitle" type="text" placeholder="Nombre del archivo">
+    </div>
+    <div class="admin-field">
+      <label style="color:#9aa4b2;font-size:13px">Descripción</label>
+      <textarea id="adminDesc" rows="3" placeholder="Descripción corta"></textarea>
+    </div>
+    <div class="admin-actions">
+      <button id="clearForm" class="btn-secondary">Limpiar</button>
+      <button id="publishBtn" class="btn-primary">Publicar</button>
+    </div>
+    <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.04)">
+    <div style="max-height:220px;overflow:auto;padding-right:6px">
+      <h4 style="margin:0 0 8px;font-size:13px;color:#9aa4b2">Publicaciones</h4>
+      <ul id="adminList" style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"></ul>
+    </div>
+    <div class="admin-note">Panel activado mediante <code>?admin=sensi</code> — demo local (no seguro para producción)</div>
+  </div>
+
+  <main id="mainContent" aria-hidden="true">
+    <header><div class="logo">Sitio de Descargas</div></header>
+    <section class="hero">
+      <div class="card fancy-border">
+        <div style="padding:18px">
+          <h2>Últimas Subidas</h2>
+          <p>Descarga las versiones más recientes aquí 👇</p>
+          <div class="download-list" id="dlList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // CONFIG: admin key must be exactly 'sensi' in URL param ?admin=sensi
+    const ADMIN_KEY = 'sensi';
+    const STORAGE_KEY = 'sf_download_items_v1';
+
+    // Utils
+    function qs(sel, root=document) { return root.querySelector(sel); }
+    function qsa(sel, root=document) { return Array.from(root.querySelectorAll(sel)); }
+    function escapeHtml(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+    function toast(txt){
+      const t = document.createElement('div');
+      t.textContent = txt;
+      Object.assign(t.style,{position:'fixed',right:'18px',bottom:'18px',background:'rgba(0,0,0,0.7)',color:'#fff',padding:'10px 14px',borderRadius:'10px',zIndex:9999,opacity:0,transition:'opacity .22s, transform .22s'});
+      document.body.appendChild(t);
+      requestAnimationFrame(()=>{ t.style.opacity=1; t.style.transform='translateY(-6px)'; });
+      setTimeout(()=>{ t.style.opacity=0; t.style.transform='translateY(0px)'; setTimeout(()=>t.remove(),300); },1600);
+    }
+
+    // Data (localStorage persistence)
+    function loadItems(){
+      try{ const raw = localStorage.getItem(STORAGE_KEY); if(raw) return JSON.parse(raw); }catch(e){}
+      return [
+        {id: genId(), title:'Archivo 1', desc:'Versión estable - demo'},
+        {id: genId(), title:'Archivo 2', desc:'Compatible con la mayoría de dispositivos'},
+        {id: genId(), title:'Archivo 3', desc:'Paquete de recursos visuales'}
+      ];
+    }
+    function saveItems(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+    function genId(){ return 'id_' + Math.random().toString(36).slice(2,9); }
+
+    let items = loadItems();
+    let isAdmin = false;
+
+    // Render downloads
+    const dlList = qs('#dlList');
+    function renderDownloads(){
+      dlList.innerHTML = '';
+      items.forEach((it, idx) => {
+        const node = document.createElement('div');
+        node.className = 'item card';
+        node.innerHTML = `
+          <div class="icon">${escapeHtml(String.fromCharCode(65 + (idx % 26)))}</div>
+          <div class="meta">
+            <h4>${escapeHtml(it.title)}</h4>
+            <p>${escapeHtml(it.desc)}</p>
+          </div>
+          <div class="dl-actions">
+            <button class="download-btn" data-idx="${idx}">Descargar</button>
+            ${ isAdmin ? `<button class="btn-secondary" data-delete="${it.id}">Eliminar</button>` : '' }
+          </div>`;
+        dlList.appendChild(node);
+      });
+
+      qsa('.download-btn').forEach(b=>{
+        b.addEventListener('click', e=>{
+          const i = +b.dataset.idx;
+          toast('Iniciando descarga: ' + items[i].title);
+        });
+      });
+      if(isAdmin){
+        qsa('[data-delete]').forEach(btn=>{
+          btn.addEventListener('click', ()=>{
+            const id = btn.getAttribute('data-delete');
+            if(!confirm('¿Eliminar esta publicación?')) return;
+            items = items.filter(x => x.id !== id);
+            saveItems();
+            renderDownloads();
+            renderAdminList();
+            toast('Publicación eliminada');
+          });
+        });
+      }
+    }
+
+    // Admin UI
+    const adminPanel = qs('#adminPanel');
+    const adminTitle = qs('#adminTitle');
+    const adminDesc = qs('#adminDesc');
+    const publishBtn = qs('#publishBtn');
+    const clearForm = qs('#clearForm');
+    const adminList = qs('#adminList');
+
+    function renderAdminList(){
+      adminList.innerHTML = '';
+      items.forEach((it, idx) => {
+        const li = document.createElement('li');
+        li.style.display='flex';
+        li.style.justifyContent='space-between';
+        li.style.alignItems='center';
+        li.style.gap='8px';
+        li.innerHTML = `<span style="font-size:13px">${escapeHtml(it.title)}</span>
+                        <div style="display:flex;gap:6px">
+                          <button class="btn-secondary" data-edit="${it.id}">Editar</button>
+                          <button class="btn-secondary" data-del="${it.id}">Borrar</button>
+                        </div>`;
+        adminList.appendChild(li);
+      });
+
+      adminList.querySelectorAll('[data-del]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const id = btn.getAttribute('data-del');
+          if(!confirm('¿Borrar publicación?')) return;
+          items = items.filter(x => x.id !== id);
+          saveItems();
+          renderDownloads();
+          renderAdminList();
+          toast('Borrado');
+        });
+      });
+      adminList.querySelectorAll('[data-edit]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const id = btn.getAttribute('data-edit');
+          const idx = items.findIndex(x=>x.id===id);
+          if(idx === -1) return;
+          adminTitle.value = items[idx].title;
+          adminDesc.value = items[idx].desc;
+          publishBtn.dataset.editId = id;
+          publishBtn.textContent = 'Guardar cambios';
+        });
+      });
+    }
+
+    publishBtn.addEventListener('click', ()=>{
+      const t = adminTitle.value.trim();
+      const d = adminDesc.value.trim();
+      if(!t){ alert('Completa el título'); return; }
+      if(publishBtn.dataset.editId){
+        const id = publishBtn.dataset.editId;
+        const idx = items.findIndex(x=>x.id===id);
+        if(idx !== -1){ items[idx].title = t; items[idx].desc = d; }
+        delete publishBtn.dataset.editId;
+        publishBtn.textContent = 'Publicar';
+        toast('Cambios guardados');
+      } else {
+        items.unshift({ id: genId(), title: t, desc: d });
+        toast('Publicado');
+      }
+      adminTitle.value=''; adminDesc.value='';
+      saveItems(); renderDownloads(); renderAdminList();
+    });
+
+    clearForm.addEventListener('click', ()=>{ adminTitle.value=''; adminDesc.value=''; delete publishBtn.dataset.editId; publishBtn.textContent='Publicar'; });
+
+    // Admin activation via ?admin=sensi
+    function checkAdminFromURL(){
+      try{
+        const params = new URLSearchParams(location.search);
+        const p = params.get('admin');
+        if(p && p === ADMIN_KEY){
+          isAdmin = true;
+          showAdminUI();
+          params.delete('admin');
+          const newUrl = location.pathname + (params.toString() ? '?' + params.toString() : '');
+          history.replaceState(null, '', newUrl);
+        }
+      }catch(e){ console.error(e); }
+    }
+    function showAdminUI(){
+      adminPanel.style.display = 'block';
+      adminPanel.setAttribute('aria-hidden','false');
+      renderAdminList();
+      renderDownloads();
+    }
+
+    // Enter overlay behavior (keeps width fixed while transitioning)
+    qs('#enterBtn').addEventListener('click', ()=>{
+      const bw = document.body.offsetWidth + 'px';
+      document.body.style.width = bw;
+      document.body.style.overflowY = 'hidden';
+      const overlay = qs('#overlay');
+      overlay.style.transition='opacity .7s ease, transform .7s ease';
+      overlay.style.opacity=0;
+      overlay.style.transform='scale(.98)';
+      setTimeout(()=>{ overlay.remove(); document.body.style.width=''; document.body.style.overflowY='auto'; qs('#mainContent').removeAttribute('aria-hidden'); },720);
+    });
+
+    // Initial render
+    checkAdminFromURL();
+    renderDownloads();
+    // if admin key present, show panel already handled by checkAdminFromURL
+
+    // expose for debugging (optional)
+    window.__sf = { items, renderDownloads, renderAdminList };
+  </script>
+
+  <!-- hidden mainContent id used by script -->
+  <div id="mainContent" style="display:none"></div>
+
+</body>
+</html>
